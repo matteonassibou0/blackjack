@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1420">
+<title>Compteur Blackjack</title>
+<style>
+:root{
+--bg-1:#07131f;
+--bg-2:#0f241a;
+--panel:rgba(10,20,32,0.86);
+--panel-soft:rgba(18,31,48,0.82);
+--line:rgba(255,255,255,0.08);
+--text:#f4efe0;
+--muted:#b8b4a6;
+--gold:#e6b257;
+--gold-soft:#ffdf9a;
+--green:#39c48f;
+--red:#f46a5e;
+--blue:#67bbff;
+--chip:#162537;
+--shadow:0 22px 60px rgba(0,0,0,0.38);
+}
+
+*{
+box-sizing:border-box;
+}
+
+html,body{
+margin:0;
+min-height:100%;
+font-family:"Trebuchet MS","Arial Narrow",sans-serif;
+background:
+radial-gradient(circle at top left, rgba(230,178,87,0.24), transparent 28%),
+radial-gradient(circle at bottom right, rgba(57,196,143,0.16), transparent 24%),
+linear-gradient(145deg, var(--bg-1), var(--bg-2));
+color:var(--text);
+}
+
+body{
+padding:
+max(16px, env(safe-area-inset-top))
+max(16px, env(safe-area-inset-right))
+max(24px, env(safe-area-inset-bottom))
+max(16px, env(safe-area-inset-left));
+}
+
+button,
+input{
+font:inherit;
+}
+
+.app{
+position:relative;
+z-index:1;
+max-width:1100px;
+margin:0 auto;
+display:grid;
+gap:18px;
+}
+
+.hero,
+.panel{
+background:
+linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01)),
+var(--panel);
+border:1px solid var(--line);
+border-radius:26px;
+box-shadow:var(--shadow);
+backdrop-filter:blur(10px);
+}
+
+.hero{
+padding:26px;
+display:grid;
+gap:14px;
+}
+
+.eyebrow{
+display:inline-flex;
+align-items:center;
+gap:8px;
+padding:8px 12px;
+width:max-content;
+border-radius:999px;
+background:rgba(230,178,87,0.14);
+color:var(--gold-soft);
+font-size:0.9rem;
+letter-spacing:0.04em;
+text-transform:uppercase;
+}
+
+h1,
+h2,
+h3,
+p{
+margin:0;
+}
+
+.hero h1{
+font-size:clamp(2rem, 4vw, 3.6rem);
+line-height:0.95;
+max-width:10ch;
+}
+
+.hero p{
+max-width:70ch;
+color:var(--muted);
+line-height:1.55;
+}
+
+.layout{
+display:grid;
+grid-template-columns:1.2fr 0.8fr;
+gap:18px;
+}
+
+.tab-shell{
+display:grid;
+gap:16px;
+}
+
+.tab-bar{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+padding:10px;
+border-radius:22px;
+background:rgba(8,16,27,0.6);
+border:1px solid var(--line);
+box-shadow:var(--shadow);
+}
+
+.tab-btn{
+border:none;
+cursor:pointer;
+padding:11px 16px;
+border-radius:16px;
+background:rgba(255,255,255,0.05);
+color:var(--muted);
+transition:transform 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.tab-btn:hover,
+.tab-btn:focus-visible{
+transform:translateY(-1px);
+outline:none;
+}
+
+.tab-btn.active{
+background:linear-gradient(180deg, rgba(230,178,87,0.26), rgba(230,178,87,0.12));
+color:var(--text);
+}
+
+.tab-panel[hidden]{
+display:none !important;
+}
+
+.table-layout{
+display:grid;
+grid-template-columns:1.15fr 0.85fr;
+gap:18px;
+}
+
+.left-column,
+.right-column{
+display:grid;
+gap:18px;
+}
+
+.panel{
+padding:22px;
+}
+
+.panel-header{
+display:flex;
+justify-content:space-between;
+align-items:flex-start;
+gap:12px;
+margin-bottom:16px;
+}
+
+.panel-header p{
+color:var(--muted);
+font-size:0.95rem;
+line-height:1.45;
+}
+
+.scoreboard{
+display:grid;
+grid-template-columns:repeat(4, minmax(0, 1fr));
+gap:10px;
+}
+
+.stat{
+padding:12px;
+border-radius:16px;
+border:1px solid var(--line);
+background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)), var(--panel-soft);
+}
+
+.stat-label{
+display:block;
+font-size:0.75rem;
+text-transform:uppercase;
+letter-spacing:0.06em;
+color:var(--muted);
+margin-bottom:6px;
+}
+
+.stat-value{
+font-size:clamp(1.1rem, 2.4vw, 2.2rem);
+font-weight:700;
+line-height:1;
+}
+
+.positive{
+color:var(--green);
+}
+
+.negative{
+color:var(--red);
+}
+
+.neutral{
+color:var(--gold-soft);
+}
+
+.insight{
+margin-top:16px;
+padding:13px 15px;
+border-radius:16px;
+background:rgba(103,187,255,0.1);
+border:1px solid rgba(103,187,255,0.18);
+line-height:1.5;
+}
+
+.controls{
+display:grid;
+gap:14px;
+}
+
+.card-grid{
+display:grid;
+grid-template-columns:repeat(5, minmax(0, 1fr));
+gap:10px;
+}
+
+.card-btn,
+.action-btn{
+border:none;
+border-radius:14px;
+padding:11px 8px;
+cursor:pointer;
+transition:transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.card-btn{
+background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)), var(--chip);
+color:var(--text);
+border:1px solid rgba(255,255,255,0.05);
+box-shadow:inset 0 1px 0 rgba(255,255,255,0.06);
+}
+
+.card-btn strong{
+display:block;
+font-size:1.05rem;
+margin-bottom:2px;
+}
+
+.card-btn span{
+color:var(--muted);
+font-size:0.78rem;
+}
+
+.card-btn:hover,
+.card-btn:focus-visible,
+.action-btn:hover,
+.action-btn:focus-visible{
+transform:translateY(-2px);
+outline:none;
+}
+
+.card-btn[data-delta="1"]{
+background:linear-gradient(180deg, rgba(57,196,143,0.14), rgba(255,255,255,0.02)), var(--chip);
+}
+
+.card-btn[data-delta="0"]{
+background:linear-gradient(180deg, rgba(103,187,255,0.14), rgba(255,255,255,0.02)), var(--chip);
+}
+
+.card-btn[data-delta="-1"]{
+background:linear-gradient(180deg, rgba(244,106,94,0.16), rgba(255,255,255,0.02)), var(--chip);
+}
+
+.actions{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+}
+
+.action-btn{
+padding:10px 14px;
+background:rgba(255,255,255,0.06);
+color:var(--text);
+border:1px solid var(--line);
+}
+
+.action-btn.primary{
+background:linear-gradient(180deg, rgba(230,178,87,0.24), rgba(230,178,87,0.14));
+color:#fff5de;
+}
+
+.shoe-settings{
+display:flex;
+align-items:center;
+gap:12px;
+flex-wrap:wrap;
+}
+
+.shoe-settings input{
+width:100px;
+padding:10px 12px;
+border-radius:14px;
+border:1px solid var(--line);
+background:rgba(255,255,255,0.05);
+color:var(--text);
+}
+
+.history-list,
+.seen-grid{
+display:grid;
+gap:10px;
+}
+
+.history-list{
+max-height:360px;
+overflow:auto;
+padding-right:4px;
+}
+
+.history-item,
+.seen-item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:12px;
+padding:10px 12px;
+border-radius:14px;
+border:1px solid var(--line);
+background:rgba(255,255,255,0.03);
+}
+
+.history-item small,
+.seen-item small{
+color:var(--muted);
+}
+
+.seen-grid{
+grid-template-columns:repeat(2, minmax(0, 1fr));
+}
+
+.empty-state{
+color:var(--muted);
+padding:18px;
+border-radius:16px;
+border:1px dashed rgba(255,255,255,0.12);
+text-align:center;
+}
+
+.rule-list{
+display:grid;
+gap:10px;
+}
+
+.rule{
+padding:14px 16px;
+border-radius:18px;
+background:rgba(255,255,255,0.04);
+border:1px solid var(--line);
+}
+
+.decision-layout{
+display:grid;
+grid-template-columns:0.95fr 1.05fr;
+gap:18px;
+}
+
+.form-grid{
+display:grid;
+grid-template-columns:repeat(2, minmax(0, 1fr));
+gap:12px;
+}
+
+.field{
+display:grid;
+gap:6px;
+}
+
+.field label{
+font-size:0.82rem;
+color:var(--muted);
+text-transform:uppercase;
+letter-spacing:0.05em;
+}
+
+.field input,
+.field select{
+width:100%;
+padding:11px 12px;
+border-radius:14px;
+border:1px solid var(--line);
+background:rgba(255,255,255,0.05);
+color:var(--text);
+}
+
+.decision-buttons{
+display:grid;
+grid-template-columns:repeat(3, minmax(0, 1fr));
+gap:10px;
+margin-top:14px;
+}
+
+.decision-btn{
+border:none;
+cursor:pointer;
+padding:14px 10px;
+border-radius:16px;
+background:rgba(255,255,255,0.06);
+color:var(--text);
+border:1px solid var(--line);
+}
+
+.decision-btn.recommended{
+background:linear-gradient(180deg, rgba(57,196,143,0.24), rgba(57,196,143,0.12));
+border-color:rgba(57,196,143,0.45);
+}
+
+.decision-card{
+display:grid;
+gap:12px;
+}
+
+.decision-result{
+padding:18px;
+border-radius:18px;
+border:1px solid var(--line);
+background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)), var(--panel-soft);
+}
+
+.decision-result strong{
+display:block;
+font-size:1.4rem;
+margin-top:4px;
+}
+
+.decision-note,
+.quick-note{
+color:var(--muted);
+line-height:1.5;
+}
+
+.mini-stats{
+display:grid;
+grid-template-columns:repeat(2, minmax(0, 1fr));
+gap:10px;
+}
+
+.mini-stat{
+padding:12px;
+border-radius:16px;
+border:1px solid var(--line);
+background:rgba(255,255,255,0.03);
+}
+
+@media (max-width: 900px){
+.layout,
+.table-layout,
+.decision-layout{
+grid-template-columns:1fr;
+}
+
+.scoreboard{
+grid-template-columns:repeat(2, minmax(0, 1fr));
+}
+}
+
+@media (max-width: 640px){
+.hero,
+.panel{
+padding:18px;
+border-radius:22px;
+}
+
+.card-grid{
+grid-template-columns:repeat(4, minmax(0, 1fr));
+}
+
+.scoreboard,
+.seen-grid,
+.form-grid,
+.decision-buttons,
+.mini-stats{
+grid-template-columns:1fr;
+}
+
+.card-btn,
+.action-btn{
+padding:10px 7px;
+}
+
+.card-btn strong{
+font-size:0.98rem;
+}
+
+.card-btn span{
+font-size:0.72rem;
+}
+}
+</style>
+</head>
+<body>
+<main class="app">
+<section class="hero">
+<span class="eyebrow">Hi-Lo Blackjack</span>
+<h1>Compter les cartes en direct.</h1>
+<p>
+Cette appli suit votre <strong>running count</strong> selon la logique que vous avez indiquée :
+les cartes de 2 a 6 valent <strong>+1</strong>, les 7 a 9 valent <strong>0</strong>, et les 10, figures et As valent <strong>-1</strong>.
+Ajoutez chaque carte revelée pour savoir si le sabot devient plutot riche en grosses cartes.
+</p>
+</section>
+
+<section class="tab-shell">
+<div class="tab-bar" role="tablist" aria-label="Navigation principale">
+<button class="tab-btn active" type="button" data-tab="table">Table</button>
+<button class="tab-btn" type="button" data-tab="decision">Decision</button>
+<button class="tab-btn" type="button" data-tab="plus">Plus</button>
+</div>
+
+<section class="tab-panel" id="tab-table">
+<div class="table-layout">
+<div class="left-column">
+<section class="panel">
+<div class="panel-header">
+<div>
+<h2>Compteur en cours</h2>
+<p>La premiere fenetre regroupe les cartes, le compte actuel et le nombre de cartes restantes.</p>
+</div>
+</div>
+
+<div class="scoreboard">
+<article class="stat">
+<span class="stat-label">Running Count</span>
+<div class="stat-value neutral" id="running-count">0</div>
+</article>
+<article class="stat">
+<span class="stat-label">True Count</span>
+<div class="stat-value neutral" id="true-count">0.0</div>
+</article>
+<article class="stat">
+<span class="stat-label">Cartes Revelees</span>
+<div class="stat-value" id="cards-seen">0</div>
+</article>
+<article class="stat">
+<span class="stat-label">Cartes Restantes</span>
+<div class="stat-value" id="cards-remaining">312</div>
+</article>
+</div>
+
+<div class="insight" id="insight">
+Compte neutre pour l'instant. Continuez a enregistrer les cartes du joueur et du croupier.
+</div>
+</section>
+
+<section class="panel controls">
+<div class="panel-header">
+<div>
+<h2>Choix des cartes</h2>
+<p>Touchez la carte qui vient de sortir. Le compteur se met a jour tout de suite.</p>
+</div>
+</div>
+
+<div class="card-grid" id="card-grid"></div>
+
+<div class="actions">
+<button class="action-btn" id="undo-btn" type="button">Annuler la derniere carte</button>
+<button class="action-btn primary" id="reset-btn" type="button">Reinitialiser la session</button>
+</div>
+</section>
+</div>
+
+<div class="right-column">
+<section class="panel">
+<div class="panel-header">
+<div>
+<h2>Sabot</h2>
+<p>Reglez ici le nombre de jeux pour mieux estimer les cartes restantes et le true count.</p>
+</div>
+</div>
+
+<div class="shoe-settings">
+<label for="deck-count">Nombre de jeux :</label>
+<input id="deck-count" type="number" min="1" max="8" step="1" value="6">
+<span id="decks-remaining-label">Jeux restants estimes : 6.0</span>
+</div>
+</section>
+
+<section class="panel">
+<div class="panel-header">
+<div>
+<h2>Vue rapide</h2>
+<p>Resume court de la situation actuelle a la table.</p>
+</div>
+</div>
+<div class="mini-stats">
+<div class="mini-stat">
+<span class="stat-label">Orientation</span>
+<div id="shoe-trend">Neutre</div>
+</div>
+<div class="mini-stat">
+<span class="stat-label">Conseil global</span>
+<div id="bet-signal">Mise normale</div>
+</div>
+</div>
+</section>
+</div>
+</div>
+</section>
+
+<section class="tab-panel" id="tab-decision" hidden>
+<div class="decision-layout">
+<section class="panel">
+<div class="panel-header">
+<div>
+<h2>Assistant de decision</h2>
+<p>Entrez votre main et la carte visible du croupier pour savoir s'il vaut mieux piocher, doubler ou rester.</p>
+</div>
+</div>
+
+<div class="form-grid">
+<div class="field">
+<label for="player-total">Total joueur</label>
+<input id="player-total" type="number" min="4" max="21" value="16">
+</div>
+<div class="field">
+<label for="dealer-card">Carte du croupier</label>
+<select id="dealer-card">
+<option value="2">2</option>
+<option value="3">3</option>
+<option value="4">4</option>
+<option value="5">5</option>
+<option value="6">6</option>
+<option value="7">7</option>
+<option value="8">8</option>
+<option value="9">9</option>
+<option value="10">10</option>
+<option value="A">As</option>
+</select>
+</div>
+<div class="field">
+<label for="hand-type">Type de main</label>
+<select id="hand-type">
+<option value="hard">Main dure</option>
+<option value="soft">Main souple (avec As)</option>
+</select>
+</div>
+<div class="field">
+<label for="can-double">Double autorise</label>
+<select id="can-double">
+<option value="yes">Oui</option>
+<option value="no">Non</option>
+</select>
+</div>
+</div>
+
+<div class="decision-buttons">
+<button class="decision-btn" id="decision-hit" type="button">Piocher</button>
+<button class="decision-btn" id="decision-double" type="button">Doubler</button>
+<button class="decision-btn" id="decision-stand" type="button">Rester</button>
+</div>
+</section>
+
+<section class="panel decision-card">
+<div class="decision-result">
+<span class="stat-label">Recommendation</span>
+<strong id="strategy-action">Rester</strong>
+<p class="decision-note" id="strategy-text">La recommandation apparaitra ici en fonction de la main et de la carte du croupier.</p>
+</div>
+
+<div class="mini-stats">
+<div class="mini-stat">
+<span class="stat-label">Main analysee</span>
+<div id="hand-summary">16 contre 2</div>
+</div>
+<div class="mini-stat">
+<span class="stat-label">Compte actuel</span>
+<div id="decision-count-summary">0</div>
+</div>
+</div>
+
+<p class="quick-note" id="count-context">
+Le compteur n'impose pas une action de base strategy, mais il aide a lire la richesse du sabot.
+</p>
+</section>
+</div>
+</section>
+
+<section class="tab-panel" id="tab-plus" hidden>
+<div class="layout">
+<div class="left-column">
+<section class="panel">
+<div class="panel-header">
+<div>
+<h2>Historique</h2>
+<p>Pratique pour verifier rapidement le dernier enchainement de cartes.</p>
+</div>
+</div>
+<div class="history-list" id="history-list">
+<div class="empty-state">Aucune carte enregistree pour le moment.</div>
+</div>
+</section>
+
+<section class="panel">
+<div class="panel-header">
+<div>
+<h2>Cartes deja vues</h2>
+<p>Resume du nombre de fois ou chaque rang est sorti.</p>
+</div>
+</div>
+<div class="seen-grid" id="seen-grid"></div>
+</section>
+</div>
+
+<div class="right-column">
+<section class="panel">
+<div class="panel-header">
+<div>
+<h2>Rappel des regles</h2>
+<p>Reference rapide directement dans l'appli.</p>
+</div>
+</div>
+<div class="rule-list">
+<div class="rule">2 a 6 : <strong>+1</strong></div>
+<div class="rule">7 a 9 : <strong>0</strong></div>
+<div class="rule">10, Valet, Dame, Roi, As : <strong>-1</strong></div>
+<div class="rule">Compte positif eleve : il reste generalement plus de grosses cartes dans le sabot.</div>
+</div>
+</section>
+</div>
+</div>
+</section>
+</section>
+</main>
+
+<script>
+const cardConfig = [
+  { rank: "2", label: "Deux", delta: 1 },
+  { rank: "3", label: "Trois", delta: 1 },
+  { rank: "4", label: "Quatre", delta: 1 },
+  { rank: "5", label: "Cinq", delta: 1 },
+  { rank: "6", label: "Six", delta: 1 },
+  { rank: "7", label: "Sept", delta: 0 },
+  { rank: "8", label: "Huit", delta: 0 },
+  { rank: "9", label: "Neuf", delta: 0 },
+  { rank: "10", label: "Dix", delta: -1 },
+  { rank: "J", label: "Valet", delta: -1 },
+  { rank: "Q", label: "Dame", delta: -1 },
+  { rank: "K", label: "Roi", delta: -1 },
+  { rank: "A", label: "As", delta: -1 }
+];
+
+const state = {
+  deckCount: 6,
+  runningCount: 0,
+  history: [],
+  seenMap: Object.fromEntries(cardConfig.map((card) => [card.rank, 0]))
+};
+
+const cardGrid = document.getElementById("card-grid");
+const historyList = document.getElementById("history-list");
+const seenGrid = document.getElementById("seen-grid");
+const runningCountEl = document.getElementById("running-count");
+const trueCountEl = document.getElementById("true-count");
+const cardsSeenEl = document.getElementById("cards-seen");
+const cardsRemainingEl = document.getElementById("cards-remaining");
+const insightEl = document.getElementById("insight");
+const deckCountInput = document.getElementById("deck-count");
+const decksRemainingLabel = document.getElementById("decks-remaining-label");
+const undoBtn = document.getElementById("undo-btn");
+const resetBtn = document.getElementById("reset-btn");
+const shoeTrendEl = document.getElementById("shoe-trend");
+const betSignalEl = document.getElementById("bet-signal");
+const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+const tabPanels = {
+  table: document.getElementById("tab-table"),
+  decision: document.getElementById("tab-decision"),
+  plus: document.getElementById("tab-plus")
+};
+const playerTotalInput = document.getElementById("player-total");
+const dealerCardSelect = document.getElementById("dealer-card");
+const handTypeSelect = document.getElementById("hand-type");
+const canDoubleSelect = document.getElementById("can-double");
+const strategyActionEl = document.getElementById("strategy-action");
+const strategyTextEl = document.getElementById("strategy-text");
+const handSummaryEl = document.getElementById("hand-summary");
+const decisionCountSummaryEl = document.getElementById("decision-count-summary");
+const countContextEl = document.getElementById("count-context");
+const decisionButtons = {
+  hit: document.getElementById("decision-hit"),
+  double: document.getElementById("decision-double"),
+  stand: document.getElementById("decision-stand")
+};
+
+function formatSignedNumber(value) {
+  if (value > 0) {
+    return `+${value}`;
+  }
+  return `${value}`;
+}
+
+function getCardsRemaining() {
+  return Math.max(state.deckCount * 52 - state.history.length, 0);
+}
+
+function getDecksRemaining() {
+  return Math.max(getCardsRemaining() / 52, 0.25);
+}
+
+function getTrueCount() {
+  return state.runningCount / getDecksRemaining();
+}
+
+function getInsightText() {
+  if (state.runningCount >= 5) {
+    return "Compte fortement positif : il reste probablement davantage de grosses cartes. Les situations favorables aux grosses cartes deviennent plus probables.";
+  }
+  if (state.runningCount >= 2) {
+    return "Compte positif : le sabot semble s'orienter vers plus de 10 et d'As que la moyenne.";
+  }
+  if (state.runningCount <= -5) {
+    return "Compte fortement negatif : beaucoup de grosses cartes sont deja sorties, le sabot est potentiellement moins favorable.";
+  }
+  if (state.runningCount <= -2) {
+    return "Compte negatif : il reste souvent proportionnellement plus de petites cartes que la moyenne.";
+  }
+  return "Compte neutre pour l'instant. Continuez a enregistrer les cartes du joueur et du croupier.";
+}
+
+function getShoeTrendLabel() {
+  if (state.runningCount >= 3) {
+    return "Plutot riche en grosses cartes";
+  }
+  if (state.runningCount <= -3) {
+    return "Plutot riche en petites cartes";
+  }
+  return "Neutre";
+}
+
+function getBetSignalLabel() {
+  if (state.runningCount >= 5) {
+    return "Fenetre plutot favorable";
+  }
+  if (state.runningCount <= -4) {
+    return "Plutot defavorable";
+  }
+  return "Mise normale";
+}
+
+function switchTab(tabName) {
+  tabButtons.forEach((button) => {
+    button.classList.toggle("active", button.dataset.tab === tabName);
+  });
+
+  Object.entries(tabPanels).forEach(([name, panel]) => {
+    panel.hidden = name !== tabName;
+  });
+}
+
+function getDealerValue(value) {
+  return value === "A" ? 11 : Number.parseInt(value, 10);
+}
+
+function recommendAction(total, dealerCard, handType, canDouble) {
+  const dealerValue = getDealerValue(dealerCard);
+
+  if (handType === "soft") {
+    if (total <= 17) {
+      if (total <= 14 && canDouble && (dealerValue === 5 || dealerValue === 6)) {
+        return {
+          action: "double",
+          text: "Main souple faible contre 5 ou 6 : doubler est souvent la meilleure option."
+        };
+      }
+      if ((total === 15 || total === 16) && canDouble && dealerValue >= 4 && dealerValue <= 6) {
+        return {
+          action: "double",
+          text: "15 ou 16 souple contre 4 a 6 : le double est prefere quand il est autorise."
+        };
+      }
+      if (total === 17 && canDouble && dealerValue >= 3 && dealerValue <= 6) {
+        return {
+          action: "double",
+          text: "17 souple contre 3 a 6 : doubler est generalement la ligne standard."
+        };
+      }
+      return {
+        action: "hit",
+        text: "Avec une main souple encore basse, il vaut mieux piocher."
+      };
+    }
+
+    if (total === 18) {
+      if (canDouble && dealerValue >= 3 && dealerValue <= 6) {
+        return {
+          action: "double",
+          text: "18 souple contre 3 a 6 : doubler est souvent prefere si possible."
+        };
+      }
+      if ([2, 7, 8].includes(dealerValue)) {
+        return {
+          action: "stand",
+          text: "18 souple contre 2, 7 ou 8 : rester est la ligne de base."
+        };
+      }
+      return {
+        action: "hit",
+        text: "18 souple contre 9, 10 ou As : piocher reste la decision standard."
+      };
+    }
+
+    if (total === 19 && canDouble && dealerValue === 6) {
+      return {
+        action: "double",
+        text: "19 souple contre 6 peut se doubler quand la regle le permet."
+      };
+    }
+
+    return {
+      action: "stand",
+      text: "Avec une main souple de 19 ou plus, rester est generalement le bon choix."
+    };
+  }
+
+  if (total <= 8) {
+    return {
+      action: "hit",
+      text: "Total trop bas pour rester : piocher est recommande."
+    };
+  }
+  if (total === 9) {
+    if (canDouble && dealerValue >= 3 && dealerValue <= 6) {
+      return {
+        action: "double",
+        text: "9 contre 3 a 6 : doubler est prefere si c'est autorise."
+      };
+    }
+    return {
+      action: "hit",
+      text: "9 hors bonne fenetre de double : mieux vaut piocher."
+    };
+  }
+  if (total === 10) {
+    if (canDouble && dealerValue >= 2 && dealerValue <= 9) {
+      return {
+        action: "double",
+        text: "10 contre 2 a 9 : doubler est generalement la meilleure ligne."
+      };
+    }
+    return {
+      action: "hit",
+      text: "10 contre 10 ou As : piocher reste plus prudent."
+    };
+  }
+  if (total === 11) {
+    if (canDouble && dealerCard !== "A") {
+      return {
+        action: "double",
+        text: "11 contre 2 a 10 : doubler est presque toujours recommande."
+      };
+    }
+    return {
+      action: "hit",
+      text: "11 contre As sans double evident : piocher est une bonne base."
+    };
+  }
+  if (total === 12) {
+    if (dealerValue >= 4 && dealerValue <= 6) {
+      return {
+        action: "stand",
+        text: "12 contre 4 a 6 : rester est prefere pour laisser le croupier casser."
+      };
+    }
+    return {
+      action: "hit",
+      text: "12 contre 2, 3, 7, 8, 9, 10 ou As : piocher est la ligne standard."
+    };
+  }
+  if (total >= 13 && total <= 16) {
+    if (dealerValue >= 2 && dealerValue <= 6) {
+      return {
+        action: "stand",
+        text: "13 a 16 contre 2 a 6 : rester est generalement prefere."
+      };
+    }
+    return {
+      action: "hit",
+      text: "13 a 16 contre 7 ou plus : il faut le plus souvent piocher."
+    };
+  }
+  return {
+    action: "stand",
+    text: "A partir de 17 en main dure, rester est la recommandation de base."
+  };
+}
+
+function renderCardButtons() {
+  cardGrid.innerHTML = cardConfig.map((card) => `
+    <button class="card-btn" type="button" data-rank="${card.rank}" data-delta="${card.delta}">
+      <strong>${card.rank}</strong>
+      <span>${card.label} (${formatSignedNumber(card.delta)})</span>
+    </button>
+  `).join("");
+
+  cardGrid.querySelectorAll(".card-btn").forEach((button) => {
+    button.addEventListener("click", () => addCard(button.dataset.rank));
+  });
+}
+
+function renderSeenGrid() {
+  seenGrid.innerHTML = cardConfig.map((card) => `
+    <div class="seen-item">
+      <div>
+        <strong>${card.label}</strong>
+        <small>${card.rank} | ${formatSignedNumber(card.delta)}</small>
+      </div>
+      <strong>${state.seenMap[card.rank]}</strong>
+    </div>
+  `).join("");
+}
+
+function renderHistory() {
+  if (state.history.length === 0) {
+    historyList.innerHTML = '<div class="empty-state">Aucune carte enregistree pour le moment.</div>';
+    return;
+  }
+
+  historyList.innerHTML = [...state.history].reverse().map((entry, index) => `
+    <div class="history-item">
+      <div>
+        <strong>#${state.history.length - index} - ${entry.label}</strong>
+        <small>${formatSignedNumber(entry.delta)} applique au compteur</small>
+      </div>
+      <strong>${formatSignedNumber(entry.runningAfter)}</strong>
+    </div>
+  `).join("");
+}
+
+function updateStatColor(element, value) {
+  element.classList.remove("positive", "negative", "neutral");
+  if (value > 0) {
+    element.classList.add("positive");
+  } else if (value < 0) {
+    element.classList.add("negative");
+  } else {
+    element.classList.add("neutral");
+  }
+}
+
+function renderSummary() {
+  const cardsRemaining = getCardsRemaining();
+  const trueCount = getTrueCount();
+
+  runningCountEl.textContent = formatSignedNumber(state.runningCount);
+  trueCountEl.textContent = `${trueCount >= 0 ? "+" : ""}${trueCount.toFixed(1)}`;
+  cardsSeenEl.textContent = `${state.history.length}`;
+  cardsRemainingEl.textContent = `${cardsRemaining}`;
+  decksRemainingLabel.textContent = `Jeux restants estimes : ${(cardsRemaining / 52).toFixed(1)}`;
+  insightEl.textContent = getInsightText();
+  shoeTrendEl.textContent = getShoeTrendLabel();
+  betSignalEl.textContent = getBetSignalLabel();
+
+  updateStatColor(runningCountEl, state.runningCount);
+  updateStatColor(trueCountEl, trueCount);
+}
+
+function renderDecision() {
+  const total = Math.min(Math.max(Number.parseInt(playerTotalInput.value, 10) || 4, 4), 21);
+  const dealerCard = dealerCardSelect.value;
+  const handType = handTypeSelect.value;
+  const canDouble = canDoubleSelect.value === "yes";
+  const recommendation = recommendAction(total, dealerCard, handType, canDouble);
+
+  strategyActionEl.textContent =
+    recommendation.action === "hit" ? "Piocher" :
+    recommendation.action === "double" ? "Doubler" :
+    "Rester";
+  strategyTextEl.textContent = recommendation.text;
+  handSummaryEl.textContent = `${total} ${handType === "soft" ? "souple" : "dur"} contre ${dealerCard}`;
+  decisionCountSummaryEl.textContent = `${formatSignedNumber(state.runningCount)} | true ${getTrueCount().toFixed(1)}`;
+  countContextEl.textContent =
+    state.runningCount >= 3
+      ? "Le sabot semble plus riche en grosses cartes. Gardez cette information pour la mise, sans oublier que la decision de jeu suit surtout la main et la carte du croupier."
+      : state.runningCount <= -3
+        ? "Le sabot semble plus riche en petites cartes. Cela influence surtout la qualite du sabot, moins la base strategy immediate."
+        : "Le compteur est proche de l'equilibre. La decision affichée repose surtout sur la logique de base strategy.";
+
+  Object.entries(decisionButtons).forEach(([key, button]) => {
+    button.classList.toggle("recommended", key === recommendation.action);
+  });
+}
+
+function renderAll() {
+  renderSummary();
+  renderHistory();
+  renderSeenGrid();
+  renderDecision();
+}
+
+function addCard(rank) {
+  const card = cardConfig.find((entry) => entry.rank === rank);
+  if (!card) {
+    return;
+  }
+
+  state.runningCount += card.delta;
+  state.history.push({
+    rank: card.rank,
+    label: card.label,
+    delta: card.delta,
+    runningAfter: state.runningCount
+  });
+  state.seenMap[card.rank] += 1;
+  renderAll();
+}
+
+function undoLastCard() {
+  const lastCard = state.history.pop();
+  if (!lastCard) {
+    return;
+  }
+
+  state.runningCount -= lastCard.delta;
+  state.seenMap[lastCard.rank] = Math.max(state.seenMap[lastCard.rank] - 1, 0);
+  renderAll();
+}
+
+function resetSession() {
+  state.runningCount = 0;
+  state.history = [];
+  state.seenMap = Object.fromEntries(cardConfig.map((card) => [card.rank, 0]));
+  renderAll();
+}
+
+deckCountInput.addEventListener("input", () => {
+  const parsedValue = Number.parseInt(deckCountInput.value, 10);
+  state.deckCount = Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : 6;
+  renderAll();
+});
+
+undoBtn.addEventListener("click", undoLastCard);
+resetBtn.addEventListener("click", resetSession);
+tabButtons.forEach((button) => {
+  button.addEventListener("click", () => switchTab(button.dataset.tab));
+});
+[playerTotalInput, dealerCardSelect, handTypeSelect, canDoubleSelect].forEach((element) => {
+  element.addEventListener("input", renderDecision);
+  element.addEventListener("change", renderDecision);
+});
+
+renderCardButtons();
+switchTab("table");
+renderAll();
+</script>
+</body>
+</html>
